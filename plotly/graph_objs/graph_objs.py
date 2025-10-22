@@ -52,13 +52,11 @@ class PlotlyBase(object):
 
         """
         path = []
-        parents = self._get_parents()
-        parents.reverse()
-        children = [self] + parents[:-1]
-        for parent, child in zip(parents, children):
-            path.append(child._parent_key)
-        path.reverse()
-        return tuple(path)
+        current = self
+        while current._parent is not None:
+            path.append(current._parent_key)
+            current = current._parent
+        return tuple(reversed(path))
 
     def _get_parents(self):
         """
@@ -68,11 +66,10 @@ class PlotlyBase(object):
 
         """
         parents = []
-        parent = self._parent
-        while parent is not None:
-            parents.append(parent)
-            parent = parent._parent
-        parents.reverse()
+        current = self._parent
+        while current is not None:
+            parents.append(current)
+            current = current._parent
         return parents
 
     def _get_parent_object_names(self):
@@ -87,7 +84,11 @@ class PlotlyBase(object):
 
     def _get_class_name(self):
         """For convenience. See `graph_reference.object_name_to_class_name`."""
-        return graph_reference.object_name_to_class_name(self._name)
+        if self._name in graph_reference.OBJECT_NAME_TO_CLASS_NAME:
+            return graph_reference.OBJECT_NAME_TO_CLASS_NAME[self._name]
+        else:
+            # Fallback to capitalized name if not in mapping
+            return self._name.capitalize() if self._name else 'PlotlyBase'
 
     def help(self, return_help=False):
         """
@@ -100,15 +101,15 @@ class PlotlyBase(object):
         object_name = self._name
         path = self._get_path()
         parent_object_names = self._get_parent_object_names()
-        help_string = graph_objs_tools.get_help(object_name, path,
-                                                parent_object_names)
+        help_string = graph_objs_tools.get_help(object_name, path, parent_object_names)
+        
         if return_help:
             return help_string
         print(help_string)
 
     def to_graph_objs(self, **kwargs):
         """Everything is cast into graph_objs. Here for backwards compat."""
-        pass
+        return self
 
     def validate(self):
         """Everything is *always* validated now. keep for backwards compat."""
